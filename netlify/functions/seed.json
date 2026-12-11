@@ -1,5 +1,5 @@
 {
-  "seedVersion": 2,
+  "seedVersion": 3,
   "cabanas": [
     {
       "amenities": [
@@ -540,6 +540,129 @@
       "priceFrom": 22000,
       "priceTo": 43500,
       "tagline": "Exclusive Comfort & Privacy"
+    },
+    {
+      "amenities": [
+        "Swimming Pool Access (Common Pool)",
+        "Hot Water",
+        "Tea Making Facilities",
+        "Mini Fridge",
+        "Television"
+      ],
+      "description": "",
+      "id": 5,
+      "images": [
+        {
+          "id": 32,
+          "kind": "asset",
+          "ref": "o29-1.jpg",
+          "url": null
+        },
+        {
+          "id": 33,
+          "kind": "asset",
+          "ref": "o29-2.jpg",
+          "url": null
+        },
+        {
+          "id": 34,
+          "kind": "asset",
+          "ref": "o29-3.jpg",
+          "url": null
+        },
+        {
+          "id": 35,
+          "kind": "asset",
+          "ref": "o29-4.jpg",
+          "url": null
+        },
+        {
+          "id": 36,
+          "kind": "asset",
+          "ref": "o29-5.jpg",
+          "url": null
+        },
+        {
+          "id": 37,
+          "kind": "asset",
+          "ref": "o29-6.jpg",
+          "url": null
+        },
+        {
+          "id": 38,
+          "kind": "asset",
+          "ref": "o29-7.jpg",
+          "url": null
+        }
+      ],
+      "name": "O29 VILLA (Superior Room - 01)",
+      "packages": [
+        {
+          "badge": "",
+          "checkIn": "9:00 AM",
+          "checkOut": "5:00 PM",
+          "id": 23,
+          "name": "Couple Day Outing",
+          "perks": [
+            "Welcome drink",
+            "Lunch included",
+            "Evening coffee and snacks"
+          ],
+          "price": 17500
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 24,
+          "name": "Room Only",
+          "perks": [
+            "Welcome drink",
+            "Foods can order from alacarte Menu (Extra charge will apply)"
+          ],
+          "price": 20000
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "10:00 AM (next day)",
+          "id": 25,
+          "name": "Bed & Breakfast",
+          "perks": [
+            "Welcome drink",
+            "Including breakfast"
+          ],
+          "price": 22500
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "10:00 AM (next day)",
+          "id": 26,
+          "name": "Half Board",
+          "perks": [
+            "Welcome drink",
+            "Including Breakfast & Dinner"
+          ],
+          "price": 25500
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 27,
+          "name": "Full Board",
+          "perks": [
+            "Welcome drink",
+            "Including Lunch, Dinner & Breakfast"
+          ],
+          "price": 29500
+        }
+      ],
+      "pax": 2,
+      "priceFrom": 17500,
+      "priceTo": 29500,
+      "tagline": ""
     }
   ],
   "settings": {

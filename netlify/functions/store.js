@@ -53,22 +53,33 @@ async function blobStore(name) {
 
 // Seed-version migration. Version 2 restores the full original photo
 // galleries (Triple 9, Cabana A 10, DK 16 5, ANJI 69 7) on sites that
-// were already deployed with the old single-cover galleries. It only
-// replaces each seeded cabana's asset gallery with the original order;
-// owner-uploaded photos are kept after the originals, and prices,
-// packages, settings edits and the admin password (stored separately)
-// are never touched. Runs once: the result is stamped seedVersion 2.
+// were already deployed with the old single-cover galleries. Version 3
+// adds O29 VILLA (Superior Room - 01) — the owner's fifth cabana, which
+// lived only in live Blobs data and was lost from the live site after a
+// re-deploy re-seeded from the old 4-cabana seed — so it can never be
+// wiped by a re-seed again. It only replaces each seeded cabana's asset
+// gallery with the original order, and inserts any seeded cabana that is
+// missing entirely; owner-uploaded photos are kept after the originals,
+// and prices, packages, settings edits, owner-added cabanas and the admin
+// password (stored separately) are never touched. Runs once: the result
+// is stamped with the seed version.
 function migrateSite(data) {
   if (!data || typeof data !== 'object') return { data, changed: false };
   if (Number(data.seedVersion || 1) >= Number(SEED.seedVersion || 1)) {
     return { data, changed: false };
   }
   const out = clone(data);
+  out.cabanas = out.cabanas || [];
   let nextUploadId = 1000;
   (SEED.cabanas || []).forEach((seedCabana) => {
-    const cabana = (out.cabanas || []).find((c) => c.id === seedCabana.id)
-      || (out.cabanas || []).find((c) => c.name === seedCabana.name);
-    if (!cabana) return;
+    const cabana = out.cabanas.find((c) => c.id === seedCabana.id)
+      || out.cabanas.find((c) => c.name === seedCabana.name);
+    if (!cabana) {
+      // Seeded cabana missing from stored data (e.g. O29 Villa, added
+      // to the seed after the site was already live): add it verbatim.
+      out.cabanas.push(clone(seedCabana));
+      return;
+    }
     const uploads = (cabana.images || [])
       .filter((img) => img && img.kind === 'upload')
       .map((img) => ({ ...img, id: nextUploadId++ }));
