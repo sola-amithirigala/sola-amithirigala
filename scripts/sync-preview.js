@@ -70,6 +70,15 @@ if (/"\.\/assets\/[A-Za-z0-9._-]+\.(?:jpg|png)"/.test(js)) {
   console.error('Some preview asset URLs were not rewritten; refusing to ship a broken bundle.');
   process.exit(1);
 }
+// The bundle's action client posts to "./actions" relative to the
+// current page, which on a cabana detail page (/cabana/triple) would
+// resolve to /cabana/actions and fail to load the site data. Make it
+// root-absolute so it always reaches /actions from any page.
+js = js.replace('"./actions"', '"/actions"');
+if (js.includes('"./actions"')) {
+  console.error('Preview action endpoint was not rewritten to /actions; refusing to ship a broken bundle.');
+  process.exit(1);
+}
 if (/SSDM/.test(js)) {
   console.error('Preview bundle still contains the SSDM footer credit; fix the preview first.');
   process.exit(1);
