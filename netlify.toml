@@ -19,6 +19,12 @@
   to = "/.netlify/functions/api"
   status = 200
 
+# Safety net for any relative ./actions call made from a cabana page.
+[[redirects]]
+  from = "/cabana/actions"
+  to = "/.netlify/functions/api"
+  status = 200
+
 [[redirects]]
   from = "/cabana/*"
   to = "/index.html"
