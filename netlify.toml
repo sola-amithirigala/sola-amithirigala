@@ -1,0 +1,10 @@
+# Sola Amithirigala — Netlify deployment
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# No SPA fallback redirect: the site is a single index.html and the
+# /.netlify/functions/* API routes must never be rewritten.
