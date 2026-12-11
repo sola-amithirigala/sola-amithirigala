@@ -1,7 +1,15 @@
 // Sola Amithirigala — admin API as a Netlify Function.
 // Persistence: Netlify Blobs (see store.js). No external database.
 //
-// Endpoints:
+// The frontend is the Muse admin preview build itself (see
+// scripts/sync-preview.js), so the main protocol is the preview's:
+//   POST /actions  { action, args }  ->  { data }  or  { error }
+// (/actions is rewritten to this function in netlify.toml.) The preview
+// action names/shapes (getSiteData, loginAdmin, createCabana, …) are
+// answered by handlePreviewAction below on top of the same Blobs data,
+// so prices, uploaded photos and the admin password carry over.
+//
+// The older protocol is kept working too:
 //   GET  /.netlify/functions/api?action=get        -> { ok, site }
 //   POST /.netlify/functions/api  { action, ... }  -> { ok, site } after the change
 //
@@ -223,6 +231,421 @@ function validNewPassword(password) {
   return typeof password === 'string' && password.length >= 8 && password.length <= 200;
 }
 
+
+// ---- Muse admin preview protocol ----------------------------------------
+// The deployed frontend is the preview build, which POSTs
+// { action, args } to ./actions and expects { data } on success or
+// { error } on failure. These handlers mirror the preview server
+// actions (same names, argument shapes, results and error wording) on
+// top of this site's existing Blobs data: seeded/owner-edited cabanas,
+// packages, prices, uploaded photos, settings and the admin password
+// are all preserved. Image records stored as kind "upload" are
+// presented as the preview's kind "blob" with a photo-function URL;
+// "asset" photos keep their ref, which the bundle resolves to
+// /images/<ref>.
+
+const PREVIEW_ACTIONS = new Set([
+  'getSiteData', 'getAdminAuthStatus', 'setupAdminPassword', 'loginAdmin',
+  'logoutAdmin', 'changeAdminPassword', 'seedInitialContent',
+  'seedCabanaAPackages', 'createCabana', 'updateCabana', 'deleteCabana',
+  'moveCabana', 'uploadCabanaPhoto', 'deleteCabanaPhoto',
+  'moveCabanaPhoto', 'createPackage', 'updatePackage', 'deletePackage',
+  'movePackage', 'updateSettings', 'uploadSitePhoto',
+]);
+
+function previewOk(data) {
+  return json(200, { data });
+}
+
+function previewError(status, message) {
+  return json(status, { error: message });
+}
+
+function presentPreviewSite(site) {
+  const s = site.settings || {};
+  const settingImage = (url, ref, fallbackRef) => (url
+    ? { url, ref: ref || null }
+    : { url: null, ref: ref || fallbackRef });
+  const hero = settingImage(s.heroImageUrl, s.heroImageRef, 'hero.jpg');
+  const about = settingImage(s.aboutImageUrl, s.aboutImageRef, 'about.jpg');
+  return {
+    cabanas: (site.cabanas || []).map((c) => ({
+      id: c.id,
+      name: c.name,
+      tagline: c.tagline || '',
+      pax: c.pax,
+      priceFrom: c.priceFrom,
+      priceTo: c.priceTo == null || c.priceTo === 0 ? null : c.priceTo,
+      description: c.description || '',
+      amenities: c.amenities || [],
+      images: (c.images || []).map((img) => (img.kind === 'asset'
+        ? { id: img.id, kind: 'asset', ref: img.ref, url: null }
+        : {
+          id: img.id,
+          kind: 'blob',
+          ref: img.ref,
+          url: img.url || `/.netlify/functions/photo?key=${encodeURIComponent(img.ref)}`,
+        })),
+      packages: (c.packages || []).map((p) => ({
+        id: p.id,
+        name: p.name,
+        price: p.price,
+        checkIn: p.checkIn || '',
+        checkOut: p.checkOut || '',
+        perks: p.perks || [],
+        badge: p.badge || '',
+      })),
+    })),
+    settings: {
+      heroImageUrl: hero.url,
+      heroImageRef: hero.ref,
+      aboutImageUrl: about.url,
+      aboutImageRef: about.ref,
+      phone: s.phone || '',
+      email: s.email || '',
+      whatsapp: s.whatsapp || '',
+      address: s.address || '',
+      receptionHours: s.receptionHours || '',
+    },
+  };
+}
+
+// Field validation mirroring the preview server schemas.
+function previewStr(v, max, label) {
+  const out = typeof v === 'string' ? v.trim() : '';
+  if (out.length > max) throw ValidationError(`${label} is too long.`);
+  return out;
+}
+
+function previewList(v, maxItem, label) {
+  if (!Array.isArray(v)) return [];
+  const out = v.map((x) => previewStr(x, maxItem, label)).filter(Boolean);
+  if (out.length > 30) throw ValidationError(`Please keep ${label} to 30 lines or fewer.`);
+  return out;
+}
+
+function previewInt(v, min, max, label) {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < min || n > max) {
+    throw ValidationError(`Please enter a valid ${label}.`);
+  }
+  return n;
+}
+
+function previewCabanaFields(args) {
+  const name = previewStr(args.name, 120, 'Cabana name');
+  if (!name) throw ValidationError('Give the cabana a name');
+  return {
+    name,
+    tagline: previewStr(args.tagline, 120, 'Tagline'),
+    pax: previewInt(args.pax, 1, 30, 'number of guests'),
+    priceFrom: previewInt(args.priceFrom, 0, 100000000, 'price'),
+    priceTo: args.priceTo == null
+      ? null
+      : previewInt(args.priceTo, 0, 100000000, 'price'),
+    description: previewStr(args.description, 3000, 'Description'),
+    amenities: previewList(args.amenities, 200, 'amenities'),
+  };
+}
+
+function previewPackageFields(args) {
+  const name = previewStr(args.name, 120, 'Package name');
+  if (!name) throw ValidationError('Give the package a name');
+  return {
+    name,
+    price: previewInt(args.price, 0, 100000000, 'price'),
+    checkIn: previewStr(args.checkIn, 60, 'Check-in time'),
+    checkOut: previewStr(args.checkOut, 60, 'Check-out time'),
+    perks: previewList(args.perks, 300, 'perks'),
+    badge: previewStr(args.badge, 40, 'Badge'),
+  };
+}
+
+async function previewPhotoBuffer(args) {
+  const mimeType = cleanStr(args.mimeType).toLowerCase();
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+    throw ValidationError('Please choose a JPG, PNG or WebP photo.');
+  }
+  const data = typeof args.dataBase64 === 'string' ? args.dataBase64 : '';
+  if (!data || data.length > 11000000) {
+    throw ValidationError('That photo came through empty — try again.');
+  }
+  const buffer = Buffer.from(data.replace(/\s/g, ''), 'base64');
+  if (!buffer.length) throw ValidationError('That photo came through empty — try again.');
+  if (buffer.length > 8 * 1024 * 1024) {
+    throw ValidationError('That photo is over 8 MB — please pick a smaller one.');
+  }
+  return { buffer, mimeType };
+}
+
+function photoKey(prefix, mimeType) {
+  const ext = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+}
+
+async function handlePreviewAction(event, action, args) {
+  const a = args && typeof args === 'object' ? args : {};
+  try {
+    if (action === 'getSiteData') {
+      return previewOk(presentPreviewSite(await loadSite()));
+    }
+    if (action === 'getAdminAuthStatus') {
+      const { auth, authenticated } = await currentAuth(event, { authToken: a.adminToken });
+      return previewOk({ hasPassword: Boolean(auth), authenticated });
+    }
+    if (action === 'setupAdminPassword') {
+      const existing = await loadAuth();
+      if (existing && existing.passwordHash) {
+        return previewError(400, 'An admin password is already set — log in with it instead.');
+      }
+      if (!validNewPassword(a.password)) {
+        return previewError(400, 'Use at least 8 characters for the admin password');
+      }
+      const auth = { passwordHash: hashPassword(a.password), sessions: {} };
+      return previewOk({ ok: true, token: await startSession(auth) });
+    }
+    if (action === 'loginAdmin') {
+      const auth = await loadAuth();
+      if (!auth || !auth.passwordHash) {
+        return previewError(400, 'No admin password has been set yet — create one first.');
+      }
+      if (auth.lockedUntil && auth.lockedUntil > Date.now()) {
+        const minutes = Math.max(1, Math.ceil((auth.lockedUntil - Date.now()) / 60000));
+        return previewError(400, `Too many wrong passwords. Try again in about ${minutes} minute${minutes === 1 ? '' : 's'}.`);
+      }
+      if (typeof a.password !== 'string' || !verifyPassword(a.password, auth.passwordHash)) {
+        auth.failedAttempts = (auth.failedAttempts || 0) + 1;
+        if (auth.failedAttempts >= 5) auth.lockedUntil = Date.now() + 5 * 60 * 1000;
+        await saveAuth(auth);
+        return previewError(401, "That password isn't right — please try again.");
+      }
+      auth.failedAttempts = 0;
+      auth.lockedUntil = null;
+      return previewOk({ ok: true, token: await startSession(auth) });
+    }
+    if (action === 'logoutAdmin') {
+      const { auth, token } = await currentAuth(event, { authToken: a.adminToken });
+      if (auth && token) {
+        delete auth.sessions[tokenHash(token)];
+        await saveAuth(auth);
+      }
+      return previewOk({ ok: true });
+    }
+
+    // Every remaining preview action edits the site: admin login required.
+    // The wording matters — the preview frontend watches for
+    // "log in as admin" to send an expired session back to the login.
+    const authState = await currentAuth(event, { authToken: a.adminToken });
+    if (!authState.authenticated) {
+      return previewError(401, 'Please log in as admin to make changes.');
+    }
+    const sessionKey = tokenHash(authState.token);
+    if (authState.auth.sessions[sessionKey] < Date.now() + SESSION_MS - 24 * 60 * 60 * 1000) {
+      authState.auth.sessions[sessionKey] = Date.now() + SESSION_MS;
+      await saveAuth(authState.auth);
+    }
+
+    if (action === 'changeAdminPassword') {
+      const { auth, token } = authState;
+      if (typeof a.currentPassword !== 'string'
+        || !verifyPassword(a.currentPassword, auth.passwordHash)) {
+        return previewError(401, "The current password isn't right — please try again.");
+      }
+      if (!validNewPassword(a.newPassword)) {
+        return previewError(400, 'Use at least 8 characters for the admin password');
+      }
+      auth.passwordHash = hashPassword(a.newPassword);
+      const keep = tokenHash(token);
+      Object.keys(auth.sessions).forEach((k) => { if (k !== keep) delete auth.sessions[k]; });
+      await saveAuth(auth);
+      return previewOk({ ok: true });
+    }
+
+    const site = await loadSite();
+    const cabanas = site.cabanas;
+    const findCabana = (id) => cabanas.find((c) => c.id === Number(id));
+    const cabanaGone = () => previewError(400, 'That cabana no longer exists — refresh and try again.');
+
+    switch (action) {
+      case 'seedInitialContent':
+      case 'seedCabanaAPackages':
+        // This site is already seeded (seed.json / owner data in Blobs);
+        // seeding must never overwrite it.
+        return previewOk({ ok: true, seeded: false, cabanaCount: cabanas.length });
+
+      case 'createCabana': {
+        const cabana = {
+          id: nextId(cabanas),
+          ...previewCabanaFields(a),
+          images: [],
+          packages: [],
+        };
+        cabanas.push(cabana);
+        await saveSite(site);
+        return previewOk({ id: cabana.id });
+      }
+
+      case 'updateCabana': {
+        const cabana = findCabana(a.id);
+        if (!cabana) return cabanaGone();
+        Object.assign(cabana, previewCabanaFields(a));
+        await saveSite(site);
+        return previewOk({ ok: true });
+      }
+
+      case 'deleteCabana': {
+        const idx = cabanas.findIndex((c) => c.id === Number(a.id));
+        if (idx < 0) return previewOk({ ok: true });
+        const [removed] = cabanas.splice(idx, 1);
+        for (const img of removed.images || []) {
+          if (img.kind === 'upload') await deletePhoto(img.ref);
+        }
+        await saveSite(site);
+        return previewOk({ ok: true });
+      }
+
+      case 'moveCabana': {
+        const idx = cabanas.findIndex((c) => c.id === Number(a.id));
+        if (idx >= 0) move(cabanas, idx, a.direction === 'up' ? 'up' : 'down');
+        await saveSite(site);
+        return previewOk({ ok: true });
+      }
+
+      case 'uploadCabanaPhoto': {
+        const cabana = findCabana(a.cabanaId);
+        if (!cabana) return cabanaGone();
+        const { buffer, mimeType } = await previewPhotoBuffer(a);
+        const key = photoKey(`cabana-${cabana.id}`, mimeType);
+        await savePhoto(key, buffer, mimeType);
+        const image = {
+          id: nextId(cabanas.flatMap((c) => c.images || [])),
+          kind: 'upload',
+          ref: key,
+          url: null,
+        };
+        cabana.images = cabana.images || [];
+        cabana.images.push(image);
+        await saveSite(site);
+        return previewOk({ id: image.id });
+      }
+
+      case 'deleteCabanaPhoto': {
+        for (const cabana of cabanas) {
+          const idx = (cabana.images || []).findIndex((i) => i.id === Number(a.imageId));
+          if (idx >= 0) {
+            const [removed] = cabana.images.splice(idx, 1);
+            if (removed.kind === 'upload') await deletePhoto(removed.ref);
+            break;
+          }
+        }
+        await saveSite(site);
+        return previewOk({ ok: true });
+      }
+
+      case 'moveCabanaPhoto': {
+        for (const cabana of cabanas) {
+          const idx = (cabana.images || []).findIndex((i) => i.id === Number(a.imageId));
+          if (idx >= 0) {
+            move(cabana.images, idx, a.direction === 'up' ? 'up' : 'down');
+            break;
+          }
+        }
+        await saveSite(site);
+        return previewOk({ ok: true });
+      }
+
+      case 'createPackage': {
+        const cabana = findCabana(a.cabanaId);
+        if (!cabana) return cabanaGone();
+        const pkg = {
+          id: nextId(cabanas.flatMap((c) => c.packages || [])),
+          ...previewPackageFields(a),
+        };
+        cabana.packages = cabana.packages || [];
+        cabana.packages.push(pkg);
+        recomputeRange(cabana);
+        await saveSite(site);
+        return previewOk({ id: pkg.id });
+      }
+
+      case 'updatePackage': {
+        for (const cabana of cabanas) {
+          const idx = (cabana.packages || []).findIndex((p) => p.id === Number(a.id));
+          if (idx >= 0) {
+            cabana.packages[idx] = { id: cabana.packages[idx].id, ...previewPackageFields(a) };
+            recomputeRange(cabana);
+            await saveSite(site);
+            return previewOk({ ok: true });
+          }
+        }
+        return previewError(400, 'That package no longer exists — refresh and try again.');
+      }
+
+      case 'deletePackage': {
+        for (const cabana of cabanas) {
+          const idx = (cabana.packages || []).findIndex((p) => p.id === Number(a.id));
+          if (idx >= 0) {
+            cabana.packages.splice(idx, 1);
+            recomputeRange(cabana);
+            break;
+          }
+        }
+        await saveSite(site);
+        return previewOk({ ok: true });
+      }
+
+      case 'movePackage': {
+        for (const cabana of cabanas) {
+          const idx = (cabana.packages || []).findIndex((p) => p.id === Number(a.id));
+          if (idx >= 0) {
+            move(cabana.packages, idx, a.direction === 'up' ? 'up' : 'down');
+            break;
+          }
+        }
+        await saveSite(site);
+        return previewOk({ ok: true });
+      }
+
+      case 'updateSettings': {
+        site.settings = {
+          ...site.settings,
+          phone: previewStr(a.phone, 40, 'Phone'),
+          email: previewStr(a.email, 120, 'Email'),
+          whatsapp: previewStr(a.whatsapp, 30, 'WhatsApp number').replace(/[^0-9]/g, ''),
+          address: previewStr(a.address, 300, 'Address'),
+          receptionHours: previewStr(a.receptionHours, 60, 'Reception hours'),
+        };
+        await saveSite(site);
+        return previewOk({ ok: true });
+      }
+
+      case 'uploadSitePhoto': {
+        const slot = a.slot === 'about' ? 'about' : 'hero';
+        const { buffer, mimeType } = await previewPhotoBuffer(a);
+        const key = photoKey(`site-${slot}`, mimeType);
+        await savePhoto(key, buffer, mimeType);
+        const url = `/.netlify/functions/photo?key=${encodeURIComponent(key)}`;
+        if (slot === 'hero') {
+          site.settings.heroImageUrl = url;
+          site.settings.heroImageRef = key;
+        } else {
+          site.settings.aboutImageUrl = url;
+          site.settings.aboutImageRef = key;
+        }
+        await saveSite(site);
+        return previewOk({ ok: true });
+      }
+
+      default:
+        return previewError(400, `Unknown action "${action}".`);
+    }
+  } catch (e) {
+    const status = e.status || 500;
+    if (status === 500) console.error('Preview API error:', e);
+    return previewError(status, e.message || 'Server error.');
+  }
+}
+
 exports.handler = async (event) => {
   try {
     const method = event.httpMethod || 'GET';
@@ -236,6 +659,12 @@ exports.handler = async (event) => {
       }
     }
     const action = body.action || qs.action || 'get';
+
+    // Muse admin preview protocol: { action, args } -> { data } / { error }.
+    if (method === 'POST' && body.args && typeof body.args === 'object'
+      && PREVIEW_ACTIONS.has(action)) {
+      return handlePreviewAction(event, action, body.args);
+    }
 
     if (method === 'GET' && action === 'get') {
       const site = await loadSite();
