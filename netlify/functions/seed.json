@@ -1,0 +1,556 @@
+{
+  "seedVersion": 2,
+  "cabanas": [
+    {
+      "amenities": [
+        "Swimming Pool Access",
+        "Mini Fridge",
+        "Hot Water",
+        "Television",
+        "Tea Making Facilities"
+      ],
+      "description": "Spacious accommodations perfect for small groups, featuring all modern amenities and direct pool access.",
+      "id": 1,
+      "images": [
+        {
+          "id": 1,
+          "kind": "asset",
+          "ref": "triple-1.jpg",
+          "url": null
+        },
+        {
+          "id": 2,
+          "kind": "asset",
+          "ref": "triple-2.jpg",
+          "url": null
+        },
+        {
+          "id": 3,
+          "kind": "asset",
+          "ref": "triple-3.jpg",
+          "url": null
+        },
+        {
+          "id": 4,
+          "kind": "asset",
+          "ref": "triple-4.jpg",
+          "url": null
+        },
+        {
+          "id": 5,
+          "kind": "asset",
+          "ref": "triple-5.jpg",
+          "url": null
+        },
+        {
+          "id": 6,
+          "kind": "asset",
+          "ref": "triple-6.jpg",
+          "url": null
+        },
+        {
+          "id": 7,
+          "kind": "asset",
+          "ref": "triple-7.jpg",
+          "url": null
+        },
+        {
+          "id": 8,
+          "kind": "asset",
+          "ref": "triple-8.jpg",
+          "url": null
+        },
+        {
+          "id": 9,
+          "kind": "asset",
+          "ref": "triple-9.jpg",
+          "url": null
+        }
+      ],
+      "name": "Triple Cabana",
+      "packages": [
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 7,
+          "name": "Room Only",
+          "perks": [
+            "Welcome drink",
+            "\u00c0 la carte menu available (extra charge)"
+          ],
+          "price": 17000
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "10:00 AM (next day)",
+          "id": 8,
+          "name": "Bed & Breakfast",
+          "perks": [
+            "Welcome drink",
+            "Complimentary breakfast"
+          ],
+          "price": 21000
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 9,
+          "name": "Half Board",
+          "perks": [
+            "Welcome drink",
+            "Breakfast & dinner included"
+          ],
+          "price": 24000
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 10,
+          "name": "Full Board",
+          "perks": [
+            "Welcome drink",
+            "All meals included (lunch, dinner & breakfast)"
+          ],
+          "price": 28500
+        }
+      ],
+      "pax": 3,
+      "priceFrom": 17000,
+      "priceTo": 28500,
+      "tagline": "Three Pax Luxury"
+    },
+    {
+      "amenities": [
+        "Swimming Pool Access",
+        "Tea Making Facilities",
+        "Romantic Setting"
+      ],
+      "description": "Intimate retreat designed for couples, offering comfort and privacy in a romantic setting.",
+      "id": 2,
+      "images": [
+        {
+          "id": 10,
+          "kind": "asset",
+          "ref": "cabanaa-1.jpg",
+          "url": null
+        },
+        {
+          "id": 11,
+          "kind": "asset",
+          "ref": "cabanaa-2.jpg",
+          "url": null
+        },
+        {
+          "id": 12,
+          "kind": "asset",
+          "ref": "cabanaa-3.jpg",
+          "url": null
+        },
+        {
+          "id": 13,
+          "kind": "asset",
+          "ref": "cabanaa-4.jpg",
+          "url": null
+        },
+        {
+          "id": 14,
+          "kind": "asset",
+          "ref": "cabanaa-5.jpg",
+          "url": null
+        },
+        {
+          "id": 15,
+          "kind": "asset",
+          "ref": "cabanaa-6.jpg",
+          "url": null
+        },
+        {
+          "id": 16,
+          "kind": "asset",
+          "ref": "cabanaa-7.jpg",
+          "url": null
+        },
+        {
+          "id": 17,
+          "kind": "asset",
+          "ref": "cabanaa-8.jpg",
+          "url": null
+        },
+        {
+          "id": 18,
+          "kind": "asset",
+          "ref": "cabanaa-9.jpg",
+          "url": null
+        },
+        {
+          "id": 19,
+          "kind": "asset",
+          "ref": "cabanaa-10.jpg",
+          "url": null
+        }
+      ],
+      "name": "Cabana A",
+      "packages": [
+        {
+          "badge": "",
+          "checkIn": "9:00 AM",
+          "checkOut": "5:00 PM",
+          "id": 1,
+          "name": "Couple Day Outing",
+          "perks": [
+            "Welcome drink",
+            "Lunch included",
+            "Evening coffee and snacks"
+          ],
+          "price": 13750
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 2,
+          "name": "Room Only",
+          "perks": [
+            "Welcome drink",
+            "\u00c0 la carte menu available (extra charge)"
+          ],
+          "price": 10000
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "10:00 AM (next day)",
+          "id": 3,
+          "name": "Bed & Breakfast",
+          "perks": [
+            "Welcome drink",
+            "Complimentary breakfast"
+          ],
+          "price": 13750
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "10:00 AM (next day)",
+          "id": 4,
+          "name": "Half Board",
+          "perks": [
+            "Welcome drink",
+            "Including Breakfast & Dinner"
+          ],
+          "price": 16000
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 5,
+          "name": "Full Board",
+          "perks": [
+            "Welcome drink",
+            "Including Lunch, Dinner & Breakfast"
+          ],
+          "price": 19000
+        },
+        {
+          "badge": "Most Popular",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 6,
+          "name": "Honeymoon Package",
+          "perks": [
+            "Welcome drink",
+            "Bed & flower decoration",
+            "Tropical fruit basket",
+            "Bottle of wine",
+            "Including Lunch, Dinner & Breakfast"
+          ],
+          "price": 27000
+        }
+      ],
+      "pax": 2,
+      "priceFrom": 10000,
+      "priceTo": 27000,
+      "tagline": "Double Occupancy"
+    },
+    {
+      "amenities": [
+        "Private Swimming Pool",
+        "Mini Fridge",
+        "Hot Water",
+        "Television",
+        "Tea Making Facilities"
+      ],
+      "description": "The pinnacle of luxury with your own private pool and premium amenities for an exclusive experience.",
+      "id": 3,
+      "images": [
+        {
+          "id": 20,
+          "kind": "asset",
+          "ref": "dk16-1.jpg",
+          "url": null
+        },
+        {
+          "id": 21,
+          "kind": "asset",
+          "ref": "dk16-2.jpg",
+          "url": null
+        },
+        {
+          "id": 22,
+          "kind": "asset",
+          "ref": "dk16-3.jpg",
+          "url": null
+        },
+        {
+          "id": 23,
+          "kind": "asset",
+          "ref": "dk16-4.jpg",
+          "url": null
+        },
+        {
+          "id": 24,
+          "kind": "asset",
+          "ref": "dk16-5.jpg",
+          "url": null
+        }
+      ],
+      "name": "DK 16 Private Pool",
+      "packages": [
+        {
+          "badge": "",
+          "checkIn": "9:00 AM",
+          "checkOut": "5:00 PM",
+          "id": 11,
+          "name": "Couple Day Outing",
+          "perks": [
+            "Welcome drink",
+            "Lunch included",
+            "Evening coffee and snacks"
+          ],
+          "price": 22000
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 12,
+          "name": "Room Only",
+          "perks": [
+            "Welcome drink",
+            "\u00c0 la carte menu available (extra charge)"
+          ],
+          "price": 25000
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "10:00 AM (next day)",
+          "id": 13,
+          "name": "Bed & Breakfast",
+          "perks": [
+            "Welcome drink",
+            "Gourmet breakfast included"
+          ],
+          "price": 28500
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "10:00 AM (next day)",
+          "id": 14,
+          "name": "Half Board",
+          "perks": [
+            "Welcome drink",
+            "Including Breakfast & Dinner"
+          ],
+          "price": 32500
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 15,
+          "name": "Full Board",
+          "perks": [
+            "Welcome drink",
+            "Including Lunch, Dinner & Breakfast"
+          ],
+          "price": 36500
+        },
+        {
+          "badge": "Most Popular",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 16,
+          "name": "Honeymoon Package",
+          "perks": [
+            "Welcome drink",
+            "Bed & flower decoration",
+            "Tropical fruit basket",
+            "Bottle of wine",
+            "Including Lunch, Dinner & Breakfast"
+          ],
+          "price": 43500
+        }
+      ],
+      "pax": 2,
+      "priceFrom": 22000,
+      "priceTo": 43500,
+      "tagline": "Ultimate Luxury"
+    },
+    {
+      "amenities": [
+        "Private Swimming Pool",
+        "Mini Fridge",
+        "Hot Water",
+        "Television",
+        "Tea Making Facilities with Amenities"
+      ],
+      "description": "Enjoy a private pool cabana with modern comforts, ideal for couples seeking a luxurious getaway with curated packages to suit every need.",
+      "id": 4,
+      "images": [
+        {
+          "id": 25,
+          "kind": "asset",
+          "ref": "anji-1.jpg",
+          "url": null
+        },
+        {
+          "id": 26,
+          "kind": "asset",
+          "ref": "anji-2.jpg",
+          "url": null
+        },
+        {
+          "id": 27,
+          "kind": "asset",
+          "ref": "anji-3.jpg",
+          "url": null
+        },
+        {
+          "id": 28,
+          "kind": "asset",
+          "ref": "anji-4.jpg",
+          "url": null
+        },
+        {
+          "id": 29,
+          "kind": "asset",
+          "ref": "anji-5.jpg",
+          "url": null
+        },
+        {
+          "id": 30,
+          "kind": "asset",
+          "ref": "anji-6.jpg",
+          "url": null
+        },
+        {
+          "id": 31,
+          "kind": "asset",
+          "ref": "anji-7.jpg",
+          "url": null
+        }
+      ],
+      "name": "ANJI 69 - Private Pool Cabana",
+      "packages": [
+        {
+          "badge": "",
+          "checkIn": "9:00 AM",
+          "checkOut": "5:00 PM",
+          "id": 17,
+          "name": "Couple Day Outing",
+          "perks": [
+            "Welcome drink",
+            "Lunch included",
+            "Evening coffee and snacks"
+          ],
+          "price": 22000
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 18,
+          "name": "Room Only",
+          "perks": [
+            "Welcome drink",
+            "\u00c0 la carte menu available (extra charge)"
+          ],
+          "price": 25000
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "10:00 AM (next day)",
+          "id": 19,
+          "name": "Bed & Breakfast",
+          "perks": [
+            "Welcome drink",
+            "Gourmet breakfast included"
+          ],
+          "price": 28500
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "10:00 AM (next day)",
+          "id": 20,
+          "name": "Half Board",
+          "perks": [
+            "Welcome drink",
+            "Including Breakfast & Dinner"
+          ],
+          "price": 32500
+        },
+        {
+          "badge": "",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 21,
+          "name": "Full Board",
+          "perks": [
+            "Welcome drink",
+            "Including Lunch, Dinner & Breakfast"
+          ],
+          "price": 36500
+        },
+        {
+          "badge": "Most Popular",
+          "checkIn": "2:00 PM",
+          "checkOut": "12:00 PM (next day)",
+          "id": 22,
+          "name": "Honeymoon Package",
+          "perks": [
+            "Welcome drink",
+            "Bed & flower decoration",
+            "Tropical fruit basket",
+            "Bottle of wine",
+            "Including Lunch, Dinner & Breakfast"
+          ],
+          "price": 43500
+        }
+      ],
+      "pax": 2,
+      "priceFrom": 22000,
+      "priceTo": 43500,
+      "tagline": "Exclusive Comfort & Privacy"
+    }
+  ],
+  "settings": {
+    "aboutImageRef": "about.jpg",
+    "aboutImageUrl": null,
+    "address": "Sola Amithirigala, Halgahahena, Udakanugala, Amithirigala, Sri Lanka",
+    "email": "solaamithirigala@gmail.com",
+    "heroImageRef": "hero.jpg",
+    "heroImageUrl": null,
+    "phone": "+94 741168476",
+    "receptionHours": "08AM - 09PM",
+    "whatsapp": "94741168476"
+  }
+}
