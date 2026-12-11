@@ -111,8 +111,8 @@ const indexHtml = `<!doctype html>
     <title>Sola Amithirigala — Luxury Villa Experience</title>
     <meta name="description" content="Sola Amithirigala — luxury cabanas and private pool villas in Amithirigala, Sri Lanka." />
     <link rel="icon" href="/images/logo.png" />
-    <link rel="stylesheet" crossorigin href="./assets/index.css" />
-    <script type="module" crossorigin src="./assets/index.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index.css" />
+    <script type="module" crossorigin src="/assets/index.js"></script>
   </head>
   <body>
     <div class="hatch-space-root" data-generated-space-root=""></div>

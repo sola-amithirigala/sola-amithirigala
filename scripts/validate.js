@@ -91,7 +91,8 @@ const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 const bundle = fs.readFileSync(path.join(root, 'public/assets/index.js'), 'utf8');
 const bundleCss = fs.readFileSync(path.join(root, 'public/assets/index.css'), 'utf8');
 const apiJs = fs.readFileSync(path.join(root, 'netlify/functions/api.js'), 'utf8');
-check(html.includes('./assets/index.js') && html.includes('./assets/index.css')
+check((html.includes('./assets/index.js') || html.includes('/assets/index.js'))
+  && (html.includes('./assets/index.css') || html.includes('/assets/index.css'))
   && html.includes('data-generated-space-root'),
   'index.html loads the preview bundle');
 check(!fs.existsSync(path.join(root, 'public/app.js'))
