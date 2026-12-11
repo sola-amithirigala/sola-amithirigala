@@ -44,13 +44,13 @@ async function get() {
 const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 (async () => {
-  // 1. Seed loads: 5 cabanas, 27 packages, correct ranges.
+  // 1. Seed loads: 7 cabanas, 37 packages, correct ranges.
   let r = await get();
   check(r.status === 200 && r.data.ok, 'GET getSite returns 200/ok');
   const site = r.data.site;
-  check(site.cabanas.length === 5, `5 cabanas (got ${site.cabanas.length})`);
+  check(site.cabanas.length === 7, `7 cabanas (got ${site.cabanas.length})`);
   const pkgCount = site.cabanas.reduce((n, c) => n + c.packages.length, 0);
-  check(pkgCount === 27, `27 packages (got ${pkgCount})`);
+  check(pkgCount === 37, `37 packages (got ${pkgCount})`);
   const ranges = site.cabanas.map((c) => `${c.name}: ${c.priceFrom}–${c.priceTo}`).join(' | ');
   check(site.cabanas.find((c) => c.name === 'Cabana A').priceFrom === 10000
     && site.cabanas.find((c) => c.name === 'Cabana A').priceTo === 27000, `Cabana A range 10000–27000 (${ranges})`);
@@ -65,6 +65,19 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8
     && o29.images.length === 7 && o29.images[0].url === '/images/o29-1.jpg'
     && o29.images[6].url === '/images/o29-7.jpg',
     'O29 Villa range 17500–29500, 5 packages, 7 asset photos in order');
+  const o29b = site.cabanas.find((c) => c.name === 'O29 VILLA (Superior Room - 02)');
+  check(o29b && o29b.priceFrom === 17500 && o29b.priceTo === 29500 && o29b.packages.length === 5
+    && o29b.images.length === 6 && o29b.images[0].url === '/images/o29b-1.jpg'
+    && o29b.images[5].url === '/images/o29b-6.jpg'
+    && !o29b.amenities.includes('Mini Fridge'),
+    'O29 Room-02 range 17500–29500, 5 packages, 6 asset photos in order, no Mini Fridge');
+  const o29c = site.cabanas.find((c) => c.name === 'O29 VILLA (Deluxe Room - 03)');
+  check(o29c && o29c.priceFrom === 10000 && o29c.priceTo === 19500 && o29c.packages.length === 5
+    && o29c.images.length === 4 && o29c.images[0].url === '/images/o29c-1.jpg'
+    && o29c.images[3].url === '/images/o29c-4.jpg'
+    && o29c.packages.find((p) => p.name === 'Room Only').price === 10000
+    && o29c.packages.find((p) => p.name === 'Full Board').price === 19500,
+    'O29 Room-03 range 10000–19500, 5 packages, 4 asset photos in order');
   const cabanaA = site.cabanas.find((c) => c.name === 'Cabana A');
   const cdo = cabanaA.packages.find((p) => p.name === 'Couple Day Outing');
   check(cdo && cdo.price === 13750 && cdo.checkIn === '9:00 AM' && cdo.checkOut === '5:00 PM',
@@ -78,7 +91,7 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8
     `Original gallery counts Triple 9 / DK 16 5 / ANJI 69 7 (${JSON.stringify(photoCounts)})`);
   check(site.cabanas.every((c) => c.images.every((i) => !String(i.url).includes('placeholder'))),
     'No cabana gallery uses placeholder.svg');
-  check(site.seedVersion === 3, 'Seeded site is seedVersion 3');
+  check(site.seedVersion === 4, 'Seeded site is seedVersion 4');
 
   // 1a. Migration: an already-deployed v1 site (single cover per cabana,
   // owner-edited phone + package price + an uploaded photo) upgrades to
@@ -92,28 +105,34 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8
   fs.writeFileSync(path.join(tmp, 'site.json'), JSON.stringify(oldSite, null, 2));
   r = await get();
   const migrated = r.data.site;
-  check(migrated.seedVersion === 3
-    && migrated.cabanas.map((c) => c.images.filter((i) => i.kind === 'asset').length).join(',') === '9,10,5,7,7',
-    'Migration restores full original galleries (9,10,5,7,7) on a v1 site');
+  check(migrated.seedVersion === 4
+    && migrated.cabanas.map((c) => c.images.filter((i) => i.kind === 'asset').length).join(',') === '9,10,5,7,7,6,4',
+    'Migration restores full original galleries (9,10,5,7,7,6,4) on a v1 site');
   check(migrated.settings.phone === '+94 77 111 2222'
     && migrated.cabanas[1].packages[0].price === 14000,
     'Migration preserves owner phone and package-price edits');
   check(migrated.cabanas[1].images.some((i) => i.kind === 'upload' && i.ref === 'owner-upload.jpg'),
     'Migration keeps owner-uploaded photos after the originals');
   // 1a2. The live site as it stood on seedVersion 2 (4 cabanas, no O29)
-  // upgrades to seedVersion 3 with O29 Villa added — this is the exact
-  // state the live site was in after O29 was lost from live Blobs data.
+  // upgrades to seedVersion 4 with all three O29 rooms added — this is
+  // the exact state the live site was in after O29 was lost from live Blobs data.
   const v2Site = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'netlify/functions/seed.json'), 'utf8'));
   v2Site.seedVersion = 2;
-  v2Site.cabanas = v2Site.cabanas.filter((c) => c.id !== 5);
+  v2Site.cabanas = v2Site.cabanas.filter((c) => c.id !== 5 && c.id !== 6 && c.id !== 7);
   fs.writeFileSync(path.join(tmp, 'site.json'), JSON.stringify(v2Site, null, 2));
   r = await get();
   const upgraded = r.data.site;
   const o29Upgraded = upgraded.cabanas.find((c) => c.name === 'O29 VILLA (Superior Room - 01)');
-  check(upgraded.seedVersion === 3 && upgraded.cabanas.length === 5 && o29Upgraded
+  const o29bUpgraded = upgraded.cabanas.find((c) => c.name === 'O29 VILLA (Superior Room - 02)');
+  const o29cUpgraded = upgraded.cabanas.find((c) => c.name === 'O29 VILLA (Deluxe Room - 03)');
+  check(upgraded.seedVersion === 4 && upgraded.cabanas.length === 7 && o29Upgraded
     && o29Upgraded.priceFrom === 17500 && o29Upgraded.priceTo === 29500
-    && o29Upgraded.packages.length === 5 && o29Upgraded.images.length === 7,
-    'Migration adds missing O29 Villa (Rs 17,500–29,500, 5 packages, 7 photos) to a v2 site');
+    && o29Upgraded.packages.length === 5 && o29Upgraded.images.length === 7
+    && o29bUpgraded && o29bUpgraded.priceFrom === 17500 && o29bUpgraded.priceTo === 29500
+    && o29bUpgraded.packages.length === 5 && o29bUpgraded.images.length === 6
+    && o29cUpgraded && o29cUpgraded.priceFrom === 10000 && o29cUpgraded.priceTo === 19500
+    && o29cUpgraded.packages.length === 5 && o29cUpgraded.images.length === 4,
+    'Migration adds missing O29 Rooms 01–03 (01: Rs 17,500–29,500, 7 photos; 02: Rs 17,500–29,500, 6 photos; 03: Rs 10,000–19,500, 4 photos) to a v2 site');
   // Restore pristine seed state for the remaining tests.
   const seed = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'netlify/functions/seed.json'), 'utf8'));
   fs.writeFileSync(path.join(tmp, 'site.json'), JSON.stringify(seed, null, 2));
@@ -193,16 +212,16 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8
 
   // 6. Create + reorder + delete a cabana.
   r = await post('createCabana', { cabana: { name: 'Test Cabana', tagline: 'Test', pax: 2, description: 'Test', amenities: [], packages: [{ name: 'Room Only', price: 5000, checkIn: '2:00 PM', checkOut: '12:00 PM (next day)', badge: '', perks: [] }] } });
-  check(r.data.site.cabanas.length === 6 && r.data.site.cabanas[5].priceFrom === 5000, 'New cabana created with range from its package (5000)');
-  const testId = r.data.site.cabanas[5].id;
+  check(r.data.site.cabanas.length === 8 && r.data.site.cabanas[7].priceFrom === 5000, 'New cabana created with range from its package (5000)');
+  const testId = r.data.site.cabanas[7].id;
   r = await post('moveCabana', { id: testId, direction: 'up' });
-  check(r.data.site.cabanas[4].id === testId, 'Move cabana up reorders the list');
+  check(r.data.site.cabanas[6].id === testId, 'Move cabana up reorders the list');
   r = await post('deleteCabana', { id: testId });
-  check(r.data.site.cabanas.length === 5, 'Deleting the test cabana leaves 5 cabanas');
+  check(r.data.site.cabanas.length === 7, 'Deleting the test cabana leaves 7 cabanas');
 
   // 7. Persistence across fresh loads (new handler call reads stored data).
   r = await get();
-  check(r.data.site.cabanas.length === 5 && r.data.site.settings.phone === '+94 741168476',
+  check(r.data.site.cabanas.length === 7 && r.data.site.settings.phone === '+94 741168476',
     'Data persists across separate requests');
 
   // 8. Bad input is rejected, not stored.
@@ -271,7 +290,7 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8
   r = await post('uploadPhoto', { cabanaId: dupId, filename: 'notes.txt', contentType: 'text/plain', data: Buffer.from('hello').toString('base64') });
   check(r.status === 400 && /JPG, PNG or WebP/.test(r.data.error), 'Uploading a non-photo gives a clear error');
   r = await post('deleteCabana', { id: dupId });
-  check(r.data.ok && r.data.site.cabanas.length === 5, 'Delete the added cabana restores 5 cabanas');
+  check(r.data.ok && r.data.site.cabanas.length === 7, 'Delete the added cabana restores 7 cabanas');
 
   // Empty settings fields keep the saved values instead of wiping them.
   r = await post('updateSettings', { settings: { phone: '', email: '', whatsapp: '', address: '', receptionHours: '' } });
@@ -312,9 +331,9 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8
     return { status: rr.statusCode, data: JSON.parse(rr.body) };
   }
   r = await preview('getSiteData');
-  check(r.status === 200 && r.data.data.cabanas.length === 5
-    && r.data.data.cabanas.reduce((n, c) => n + c.packages.length, 0) === 27,
-    'Preview getSiteData returns 5 cabanas / 27 packages in { data }');
+  check(r.status === 200 && r.data.data.cabanas.length === 7
+    && r.data.data.cabanas.reduce((n, c) => n + c.packages.length, 0) === 37,
+    'Preview getSiteData returns 7 cabanas / 37 packages in { data }');
   const pvCabA = r.data.data.cabanas.find((c) => c.name === 'Cabana A');
   check(pvCabA.priceFrom === 10000 && pvCabA.priceTo === 27000
     && pvCabA.images.length === 10
@@ -370,7 +389,7 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8
   r = await preview('deleteCabana', { adminToken: pvToken, id: pvCabId });
   check(r.data.data.ok === true, 'Preview deleteCabana saves');
   r = await preview('getSiteData');
-  check(r.data.data.cabanas.length === 5, 'Preview test cabana cleaned up, back to 5 cabanas');
+  check(r.data.data.cabanas.length === 7, 'Preview test cabana cleaned up, back to 7 cabanas');
   r = await preview('logoutAdmin', { adminToken: pvToken });
   check(r.data.data.ok === true, 'Preview logoutAdmin succeeds');
   r = await preview('getAdminAuthStatus', { adminToken: pvToken });
