@@ -185,7 +185,7 @@ netlify/functions/
   api.js                      # all admin actions (GET site + POST mutations)
   photo.js                    # serves uploaded photos from Blobs
   store.js                    # Blobs storage (local-file fallback for tests)
-  seed.json                   # seed v2: 4 cabanas, 22 packages, 31 photos, contact settings
+  seed.json                   # seed v3: 5 cabanas, 27 packages, 38 photos, contact settings
 scripts/
   sync-preview.js  validate.js  test-api.js  dev-server.js
 ```
