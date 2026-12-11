@@ -282,6 +282,80 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8
   r = await get();
   check(r.data.site.settings.phone === '+94 741168476', 'Site data untouched by rejected writes');
 
+
+  // 10. Muse admin preview protocol ({ action, args } -> { data }):
+  // the deployed frontend is the preview build, so its exact action
+  // names/shapes must work on this same data. The admin password is
+  // TEST_PW2 at this point (changed in section 9); adminToken is the
+  // still-valid original session.
+  async function preview(action, args) {
+    const rr = await call(api.handler, { body: { action, args: args || {} } });
+    return { status: rr.statusCode, data: JSON.parse(rr.body) };
+  }
+  r = await preview('getSiteData');
+  check(r.status === 200 && r.data.data.cabanas.length === 4
+    && r.data.data.cabanas.reduce((n, c) => n + c.packages.length, 0) === 22,
+    'Preview getSiteData returns 4 cabanas / 22 packages in { data }');
+  const pvCabA = r.data.data.cabanas.find((c) => c.name === 'Cabana A');
+  check(pvCabA.priceFrom === 10000 && pvCabA.priceTo === 27000
+    && pvCabA.images.length === 10
+    && pvCabA.images[0].kind === 'asset' && pvCabA.images[0].ref === 'cabanaa-1.jpg'
+    && pvCabA.images[0].url === null,
+    'Preview Cabana A: Rs 10,000–27,000, 10 asset photos in order');
+  check(r.data.data.settings.heroImageRef === 'hero.jpg'
+    || /photo\?key=site-hero-/.test(r.data.data.settings.heroImageUrl || ''),
+    'Preview settings carry hero image ref/url');
+  r = await preview('getAdminAuthStatus', {});
+  check(r.data.data.hasPassword === true && r.data.data.authenticated === false,
+    'Preview getAdminAuthStatus: password set, no token = not authenticated');
+  r = await preview('getAdminAuthStatus', { adminToken });
+  check(r.data.data.authenticated === true,
+    'Preview getAdminAuthStatus: existing Netlify session token still works');
+  r = await preview('updateCabana', { id: 2, name: 'Cabana A', tagline: 'Double Occupancy', pax: 2, priceFrom: 10000, priceTo: 27000, description: 'x', amenities: [] });
+  check(r.status === 401 && /log in as admin/.test(r.data.error),
+    'Preview write without token rejected with "log in as admin" wording');
+  r = await preview('loginAdmin', { password: TEST_PW2 + '-wrong' });
+  check(r.status === 401 && /isn't right/.test(r.data.error),
+    'Preview loginAdmin rejects wrong password');
+  r = await preview('loginAdmin', { password: TEST_PW2 });
+  check(r.data.data.ok === true && typeof r.data.data.token === 'string',
+    'Preview loginAdmin with the existing password returns a token');
+  const pvToken = r.data.data.token;
+  // Create cabana -> package -> photo -> move/delete, preview shapes.
+  r = await preview('createCabana', { adminToken: pvToken, name: 'Preview Test Cabana', tagline: 'Test', pax: 2, priceFrom: 20000, priceTo: null, description: 'A test cabana.', amenities: ['Hot Water'] });
+  const pvCabId = r.data.data && r.data.data.id;
+  check(Boolean(pvCabId), 'Preview createCabana returns the new id');
+  r = await preview('createPackage', { adminToken: pvToken, cabanaId: pvCabId, name: 'Room Only', price: 20000, checkIn: '2:00 PM', checkOut: '12:00 PM (next day)', perks: ['Welcome drink'], badge: '' });
+  const pvPkgId = r.data.data && r.data.data.id;
+  check(Boolean(pvPkgId), 'Preview createPackage returns the new id');
+  r = await preview('updatePackage', { adminToken: pvToken, id: pvPkgId, name: 'Room Only', price: 21000, checkIn: '2:00 PM', checkOut: '12:00 PM (next day)', perks: ['Welcome drink'], badge: '' });
+  check(r.data.data.ok === true, 'Preview updatePackage by package id saves');
+  r = await preview('getSiteData');
+  const pvCab = r.data.data.cabanas.find((c) => c.id === pvCabId);
+  check(pvCab.priceFrom === 21000 && pvCab.priceTo === 21000 && pvCab.packages.length === 1,
+    'Preview package edit moves the cabana price range');
+  r = await preview('uploadCabanaPhoto', { adminToken: pvToken, cabanaId: pvCabId, dataBase64: TINY_PNG, mimeType: 'image/png' });
+  const pvImgId = r.data.data && r.data.data.id;
+  check(Boolean(pvImgId), 'Preview uploadCabanaPhoto returns the new image id');
+  r = await preview('getSiteData');
+  const pvImg = r.data.data.cabanas.find((c) => c.id === pvCabId).images[0];
+  check(pvImg.kind === 'blob' && /photo\?key=/.test(pvImg.url),
+    'Preview uploaded photo presented as kind "blob" with a photo URL');
+  r = await preview('deleteCabanaPhoto', { adminToken: pvToken, imageId: pvImgId });
+  check(r.data.data.ok === true, 'Preview deleteCabanaPhoto by image id saves');
+  r = await preview('updateSettings', { adminToken: pvToken, phone: '+94 741168476', email: 'solaamithirigala@gmail.com', whatsapp: '94741168476', address: 'Sola Amithirigala, Halgahahena, Udakanugala, Amithirigala, Sri Lanka', receptionHours: '08AM - 09PM' });
+  check(r.data.data.ok === true, 'Preview updateSettings saves contact details');
+  r = await preview('deletePackage', { adminToken: pvToken, id: pvPkgId });
+  check(r.data.data.ok === true, 'Preview deletePackage by package id saves');
+  r = await preview('deleteCabana', { adminToken: pvToken, id: pvCabId });
+  check(r.data.data.ok === true, 'Preview deleteCabana saves');
+  r = await preview('getSiteData');
+  check(r.data.data.cabanas.length === 4, 'Preview test cabana cleaned up, back to 4 cabanas');
+  r = await preview('logoutAdmin', { adminToken: pvToken });
+  check(r.data.data.ok === true, 'Preview logoutAdmin succeeds');
+  r = await preview('getAdminAuthStatus', { adminToken: pvToken });
+  check(r.data.data.authenticated === false, 'Preview logged-out token is not authenticated');
+
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`\n${pass} passed, ${fail} failed.`);
   process.exit(fail ? 1 : 0);

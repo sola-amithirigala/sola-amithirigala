@@ -23,8 +23,10 @@ const MIME = {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host}`);
-    if (url.pathname.startsWith('/.netlify/functions/')) {
-      const name = url.pathname.split('/').pop();
+    // /actions is the preview frontend's endpoint (rewritten to the api
+    // function by netlify.toml in production).
+    if (url.pathname === '/actions' || url.pathname.startsWith('/.netlify/functions/')) {
+      const name = url.pathname === '/actions' ? 'api' : url.pathname.split('/').pop();
       const handler = name === 'api' ? api.handler : name === 'photo' ? photo.handler : null;
       if (!handler) { res.writeHead(404); return res.end('function not found'); }
       let body = '';
