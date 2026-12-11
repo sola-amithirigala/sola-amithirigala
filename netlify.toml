@@ -6,5 +6,26 @@
 [functions]
   node_bundler = "esbuild"
 
-# No SPA fallback redirect: the site is a single index.html and the
-# /.netlify/functions/* API routes must never be rewritten.
+# The frontend is the Muse admin preview build (scripts/sync-preview.js).
+# It POSTs its actions to ./actions; rewrite that one path to the api
+# function, which answers in the preview's action protocol on top of
+# the existing Netlify Blobs data. No SPA fallback redirect: the site is
+# a single index.html and the /.netlify/functions/* routes must never
+# be rewritten.
+[[redirects]]
+  from = "/actions"
+  to = "/.netlify/functions/api"
+  status = 200
+
+# The bundle filenames are stable (assets/index.js|css), so browsers
+# must revalidate them after each deploy instead of serving a stale
+# copy of the site.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
