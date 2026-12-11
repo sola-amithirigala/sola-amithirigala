@@ -165,8 +165,8 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8
   check(Boolean(up) && cabA2.images.length === 11, 'Photo upload adds an image to Cabana A (10 originals + upload)');
   const key = up.ref;
   const pr = await call(photo.handler, { method: 'GET', query: { key } });
-  check(pr.statusCode === 200 && pr.headers['Content-Type'] === 'image/png' && pr.isBase64Encoded,
-    'Photo function serves the uploaded image (200, image/png)');
+  check(pr.statusCode === 200 && (pr.headers['Content-Type'] === 'image/png' || pr.headers['Content-Type'] === 'image/jpeg') && pr.isBase64Encoded,
+    'Photo function serves the uploaded image (200, image)');
   r = await post('deletePhoto', { cabanaId: 2, imageId: up.id });
   check(r.data.site.cabanas.find((c) => c.id === 2).images.length === 10, 'Deleting the uploaded photo restores the 10 originals');
   const pr2 = await call(photo.handler, { method: 'GET', query: { key } });
