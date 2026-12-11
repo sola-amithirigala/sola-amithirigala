@@ -163,25 +163,29 @@ async function saveAuth(data) {
 
 async function savePhoto(key, buffer, contentType) {
   const store = await blobStore('sola-photos');
-  if (store) {
-    // Production: the photo MUST land in Blobs. The old code silently
-    // fell back to a local temp file when the Blobs write failed, so
-    // Manage reported success, the site JSON (which did save to Blobs)
-    // kept a reference to the photo, but the photo itself was lost
-    // when that function container went away — the exact broken-image
-    // bug seen on the live O29 VILLA cabana. Never fall back silently:
-    // write, read it back from Blobs, and throw if it is not there.
+  if (!store) {
+    // Local dev/tests only: no Blobs context, so keep the file locally.
+    ensureLocal();
+    fs.writeFileSync(path.join(LOCAL_DIR, 'photos', key), buffer);
+    fs.writeFileSync(path.join(LOCAL_DIR, 'photos', `${key}.meta.json`), JSON.stringify({ contentType }));
+    return true;
+  }
+  // Best effort only: the photo function on this site has no Blobs
+  // context in production (its logs show "Netlify Blobs unavailable"),
+  // so a Blobs-only photo is lost even when this write looks fine.
+  // Uploaded photos are therefore ALSO embedded in the site data
+  // (see dataUrl in api.js), which is served by the api function and
+  // does persist. Never throw here, and never fall back to a local
+  // temp file that disappears with the function container.
+  try {
     await store.set(key, buffer, { contentType });
     await store.setJSON(`${key}.meta`, { contentType });
     const check = await store.get(key, { type: 'arrayBuffer' }).catch(() => null);
-    if (!check || !check.byteLength) {
-      throw new Error('Photo did not save to storage. Please try uploading it again.');
-    }
-    return;
+    return Boolean(check && check.byteLength);
+  } catch (e) {
+    console.error('Blobs photo write failed (photo is still stored in site data):', e.message);
+    return false;
   }
-  ensureLocal();
-  fs.writeFileSync(path.join(LOCAL_DIR, 'photos', key), buffer);
-  fs.writeFileSync(path.join(LOCAL_DIR, 'photos', `${key}.meta.json`), JSON.stringify({ contentType }));
 }
 
 async function getPhoto(key) {
@@ -222,8 +226,13 @@ async function deletePhoto(key) {
 
 // Resolve a stored image record to a URL the browser can load.
 // Seeded photos are static files under /images; uploaded photos are
-// served by the photo function from Blobs.
+// embedded in the site data as a data URL (img.dataUrl), because the
+// photo function has no Blobs context on this site and cannot serve
+// Blobs photos. The photo-function URL is kept only as a fallback
+// for older image records that have no embedded data.
 function imageUrl(img) {
+  if (img.dataUrl) return img.dataUrl;
+  if (img.url && img.url.startsWith('data:')) return img.url;
   if (img.url) return img.url;
   if (img.kind === 'asset') return `/images/${img.ref}`;
   return `/.netlify/functions/photo?key=${encodeURIComponent(img.ref)}`;

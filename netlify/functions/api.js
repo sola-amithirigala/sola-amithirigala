@@ -284,7 +284,7 @@ function presentPreviewSite(site) {
           id: img.id,
           kind: 'blob',
           ref: img.ref,
-          url: img.url || `/.netlify/functions/photo?key=${encodeURIComponent(img.ref)}`,
+          url: img.dataUrl || img.url || `/.netlify/functions/photo?key=${encodeURIComponent(img.ref)}`,
         })),
       packages: (c.packages || []).map((p) => ({
         id: p.id,
@@ -517,11 +517,17 @@ async function handlePreviewAction(event, action, args) {
         const { buffer, mimeType } = await previewPhotoBuffer(a);
         const key = photoKey(`cabana-${cabana.id}`, mimeType);
         await savePhoto(key, buffer, mimeType);
+        // Embed the photo in the site data as well: the photo function
+        // has no Blobs context on this site, so a Blobs-only photo
+        // can never be served. The embedded data URL is what the
+        // site actually shows, and it lives with the site data.
+        const dataUrl = `data:${mimeType};base64,${buffer.toString('base64')}`;
         const image = {
           id: nextId(cabanas.flatMap((c) => c.images || [])),
           kind: 'upload',
           ref: key,
-          url: null,
+          url: dataUrl,
+          dataUrl,
         };
         cabana.images = cabana.images || [];
         cabana.images.push(image);
@@ -624,7 +630,9 @@ async function handlePreviewAction(event, action, args) {
         const { buffer, mimeType } = await previewPhotoBuffer(a);
         const key = photoKey(`site-${slot}`, mimeType);
         await savePhoto(key, buffer, mimeType);
-        const url = `/.netlify/functions/photo?key=${encodeURIComponent(key)}`;
+        // Embedded data URL is the real photo (see uploadCabanaPhoto):
+        // the photo function cannot serve Blobs photos on this site.
+        const url = `data:${mimeType};base64,${buffer.toString('base64')}`;
         if (slot === 'hero') {
           site.settings.heroImageUrl = url;
           site.settings.heroImageRef = key;
@@ -835,7 +843,10 @@ exports.handler = async (event) => {
         const key = `cabana-${cabana.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${sanitizeFilename(body.filename)}`;
         await savePhoto(key, buffer, contentType);
         const allImgs = cabanas.flatMap((c) => c.images);
-        cabana.images.push({ id: nextId(allImgs), kind: 'upload', ref: key, url: null });
+        // Embed the photo in the site data (see uploadCabanaPhoto):
+        // the photo function cannot serve Blobs photos on this site.
+        const dataUrl = `data:${contentType};base64,${buffer.toString('base64')}`;
+        cabana.images.push({ id: nextId(allImgs), kind: 'upload', ref: key, url: dataUrl, dataUrl });
         break;
       }
 
@@ -865,7 +876,8 @@ exports.handler = async (event) => {
         if (err) return bad(err);
         const key = `site-${which}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${sanitizeFilename(body.filename)}`;
         await savePhoto(key, buffer, contentType);
-        const url = `/.netlify/functions/photo?key=${encodeURIComponent(key)}`;
+        // Embedded data URL is the real photo (see uploadCabanaPhoto).
+        const url = `data:${contentType};base64,${buffer.toString('base64')}`;
         if (which === 'hero') {
           site.settings.heroImageUrl = url;
           site.settings.heroImageRef = key;
