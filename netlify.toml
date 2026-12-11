@@ -9,12 +9,19 @@
 # The frontend is the Muse admin preview build (scripts/sync-preview.js).
 # It POSTs its actions to ./actions; rewrite that one path to the api
 # function, which answers in the preview's action protocol on top of
-# the existing Netlify Blobs data. No SPA fallback redirect: the site is
-# a single index.html and the /.netlify/functions/* routes must never
-# be rewritten.
+# the existing Netlify Blobs data. Cabana detail pages have their own
+# URLs (/cabana/triple, /cabana/double, /cabana/private-pool,
+# /cabana/anji, ...), so those paths must serve index.html (200) for a
+# refresh or a direct link to stay on the cabana instead of 404ing.
+# The /.netlify/functions/* routes must never be rewritten.
 [[redirects]]
   from = "/actions"
   to = "/.netlify/functions/api"
+  status = 200
+
+[[redirects]]
+  from = "/cabana/*"
+  to = "/index.html"
   status = 200
 
 # The bundle filenames are stable (assets/index.js|css), so browsers
