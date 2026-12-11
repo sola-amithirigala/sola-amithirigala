@@ -243,7 +243,14 @@ function imageUrl(img) {
 function presentSite(site) {
   const out = clone(site);
   out.cabanas.forEach((c) => {
-    c.images.forEach((img) => { img.url = imageUrl(img); });
+    c.images.forEach((img) => {
+      img.url = imageUrl(img);
+      // An uploaded photo is stored as one large base64 data URL. Keep only
+      // one copy of it in the response: Netlify rejects function responses
+      // over 6 MB, and carrying both `url` and `dataUrl` pushed the
+      // response over that limit once a phone photo was uploaded.
+      if (img.url && img.url.startsWith('data:')) delete img.dataUrl;
+    });
   });
   out.settings.heroUrl = out.settings.heroImageUrl || `/images/${out.settings.heroImageRef || 'hero.jpg'}`;
   out.settings.aboutUrl = out.settings.aboutImageUrl || `/images/${out.settings.aboutImageRef || 'about.jpg'}`;
