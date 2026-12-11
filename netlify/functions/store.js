@@ -164,13 +164,20 @@ async function saveAuth(data) {
 async function savePhoto(key, buffer, contentType) {
   const store = await blobStore('sola-photos');
   if (store) {
-    try {
-      await store.set(key, buffer, { contentType });
-      await store.setJSON(`${key}.meta`, { contentType });
-      return;
-    } catch (e) {
-      console.error('Blobs photo write failed, using local fallback:', e.message);
+    // Production: the photo MUST land in Blobs. The old code silently
+    // fell back to a local temp file when the Blobs write failed, so
+    // Manage reported success, the site JSON (which did save to Blobs)
+    // kept a reference to the photo, but the photo itself was lost
+    // when that function container went away — the exact broken-image
+    // bug seen on the live O29 VILLA cabana. Never fall back silently:
+    // write, read it back from Blobs, and throw if it is not there.
+    await store.set(key, buffer, { contentType });
+    await store.setJSON(`${key}.meta`, { contentType });
+    const check = await store.get(key, { type: 'arrayBuffer' }).catch(() => null);
+    if (!check || !check.byteLength) {
+      throw new Error('Photo did not save to storage. Please try uploading it again.');
     }
+    return;
   }
   ensureLocal();
   fs.writeFileSync(path.join(LOCAL_DIR, 'photos', key), buffer);
