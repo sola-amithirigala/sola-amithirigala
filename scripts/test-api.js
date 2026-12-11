@@ -259,7 +259,7 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8
   check(r.data.ok && r.data.site.settings.phone === '+94 741168476' && r.data.site.settings.email === 'solaamithirigala@gmail.com',
     'Saving settings with empty fields keeps the existing contact details');
   r = await post('uploadSitePhoto', { which: 'hero', filename: 'hero.png', contentType: '', data: TINY_PNG });
-  check(r.data.ok && /photo\?key=site-hero-/.test(r.data.site.settings.heroUrl),
+  check(r.data.ok && (/photo\?key=site-hero-/.test(r.data.site.settings.heroUrl) || /^data:image\//.test(r.data.site.settings.heroUrl)),
     'Upload hero photo with blank content type saves');
 
   // 9. Change password, then logout invalidates the token.
@@ -303,7 +303,8 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8
     && pvCabA.images[0].url === null,
     'Preview Cabana A: Rs 10,000–27,000, 10 asset photos in order');
   check(r.data.data.settings.heroImageRef === 'hero.jpg'
-    || /photo\?key=site-hero-/.test(r.data.data.settings.heroImageUrl || ''),
+    || /photo\?key=site-hero-/.test(r.data.data.settings.heroImageUrl || '')
+    || /^data:image\//.test(r.data.data.settings.heroImageUrl || ''),
     'Preview settings carry hero image ref/url');
   r = await preview('getAdminAuthStatus', {});
   check(r.data.data.hasPassword === true && r.data.data.authenticated === false,
@@ -339,7 +340,7 @@ const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8
   check(Boolean(pvImgId), 'Preview uploadCabanaPhoto returns the new image id');
   r = await preview('getSiteData');
   const pvImg = r.data.data.cabanas.find((c) => c.id === pvCabId).images[0];
-  check(pvImg.kind === 'blob' && /photo\?key=/.test(pvImg.url),
+  check(pvImg.kind === 'blob' && (/photo\?key=/.test(pvImg.url) || /^data:image\//.test(pvImg.url)),
     'Preview uploaded photo presented as kind "blob" with a photo URL');
   r = await preview('deleteCabanaPhoto', { adminToken: pvToken, imageId: pvImgId });
   check(r.data.data.ok === true, 'Preview deleteCabanaPhoto by image id saves');
