@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sola Amithirigala — Luxury Villa Experience</title>
+  <meta name="description" content="Sola Amithirigala — luxury cabanas and private pool villas in Amithirigala, Sri Lanka.">
+  <link rel="icon" href="/images/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header id="site-header">
+    <div class="wrap">
+      <a class="brand" href="#" id="brand-home" aria-label="Sola Amithirigala — home">
+        <img class="brand-logo logo-on-dark" src="/images/logo-light.png" alt="Sola Amithirigala Hotel &amp; Resort">
+        <img class="brand-logo logo-on-light" src="/images/logo.png" alt="" aria-hidden="true">
+      </a>
+      <button class="hamburger" id="hamburger" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+      <nav id="main-nav">
+        <a href="#" data-nav="home">Home</a>
+        <a href="#" data-nav="about">About</a>
+        <a href="#" data-nav="cabanas">Cabanas</a>
+        <a href="#" data-nav="packages">Packages</a>
+        <a href="#" data-nav="contact">Contact</a>
+        <a class="btn btn-black btn-small" href="#" data-nav="contact">Book Now</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div id="loading" class="loading">Loading Sola Amithirigala…</div>
+
+    <!-- ============ WEBSITE VIEW ============ -->
+    <div id="website-view" class="hidden">
+      <div class="hero" id="hero">
+        <div class="wrap hero-inner">
+          <div class="stars hero-anim" style="--d:.1s" aria-hidden="true">★★★★★</div>
+          <h1 class="hero-anim" style="--d:.25s">Luxury <span class="gold">Redefined</span></h1>
+          <p class="lede hero-anim" style="--d:.45s">Experience unparalleled luxury at Sola Amithirigala, where every moment is crafted to perfection in our exclusive cabanas and private pools.</p>
+          <div class="cta hero-anim" style="--d:.65s">
+            <a class="btn btn-gold" href="#" data-nav="cabanas">Explore Our Cabanas</a>
+            <a class="btn btn-outline-light" href="#" data-nav="packages">View Packages</a>
+          </div>
+          <a class="scroll-cue hero-anim" style="--d:.85s" href="#" data-nav="about" aria-label="Scroll down">⌄</a>
+        </div>
+      </div>
+
+      <section id="about" class="reveal">
+        <div class="wrap about-grid">
+          <div class="about-photos">
+            <img id="about-img" src="/images/about.jpg" alt="Sola Amithirigala villa">
+            <div class="exp-badge"><b>6+</b><span>Years Experience</span></div>
+          </div>
+          <div>
+            <div class="eyebrow">About Our Villa</div>
+            <h2>Our Tradition Of Best <span class="gold">Hospitality</span></h2>
+            <p>One of the best spots across the island to enjoy a wonderful holiday for you, with your partner or with your family. If you were searching for a spot to ensure that you are not forced to restrict yourself into a single room, Sola Amithirigala is the dream destination for you.</p>
+            <p>You can enjoy the beauty and the comfort at its best, sitting by our infinity swimming pool. After which, you can enjoy the mouth watering lunch or the evening tea in our wooden terrace. When the night starts falling, you can enjoy our delicious barbecue by the swimming pool, which you can order to your taste from a variety of options. Not to mention the availability of a catchy &amp; thematic menu for dinner and breakfast as well.</p>
+            <p>Also, don’t hesitate to organize your BBQ party with your friends or family at our premises. We as a hotel, are very much concerned about the satisfaction that our customers receive during the period that they stay with us. Please contact us for more details on reservations, availability, prices, and location. ENJOY FREEDOM &amp; LUXURY IN CABANA</p>
+            <div class="features">
+              <div class="feature"><span class="f-icon">★</span><div><strong>5-Star Luxury</strong><p>Award-winning resort with world-class amenities</p></div></div>
+              <div class="feature"><span class="f-icon">♟</span><div><strong>Expert Staff</strong><p>24/7 dedicated concierge and hospitality services</p></div></div>
+              <div class="feature"><span class="f-icon">▦</span><div><strong>Modern Amenities</strong><p>High-speed WiFi, entertainment systems, and more</p></div></div>
+              <div class="feature"><span class="f-icon">◎</span><div><strong>Prime Location</strong><p>Easy access to attractions with complimentary parking</p></div></div>
+            </div>
+            <div class="stats">
+              <div class="stat"><b>6+</b><span>Years Experience</span></div>
+              <div class="stat"><b>3000+</b><span>Happy Guests</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="cabanas" class="section-grey reveal">
+        <div class="wrap">
+          <div class="eyebrow center">Our Exclusive Cabanas</div>
+          <h2 class="center">Choose Your <span class="gold">Stay</span></h2>
+          <p class="sub center">Choose from our carefully curated selection of luxury accommodations.</p>
+          <div class="cards" id="cabana-cards"></div>
+        </div>
+      </section>
+
+      <section class="questions reveal">
+        <div class="wrap questions-inner">
+          <div>
+            <h2>Have <span class="gold">Questions?</span></h2>
+            <p>Call us and we will help you choose the right cabana and package.</p>
+          </div>
+          <a class="btn btn-gold" id="questions-call" href="#">Call Us</a>
+        </div>
+      </section>
+
+      <section id="packages" class="reveal">
+        <div class="wrap">
+          <div class="eyebrow center">Luxury Packages</div>
+          <h2 class="center">Discover Our <span class="gold">Packages</span></h2>
+          <p class="sub center">Discover our thoughtfully crafted packages designed to cater to every type of traveler, from romantic getaways to family vacations.</p>
+          <div class="package-cards" id="package-cards"></div>
+          <div class="pricing-panel">
+            <h3>Package Pricing</h3>
+            <div id="pricing-rows"></div>
+            <a class="btn btn-black" href="#" data-nav="contact">Make a Reservation</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="contact" class="section-dark reveal">
+        <div class="wrap">
+          <div class="eyebrow center">Contact Us</div>
+          <h2 class="center light">Ready to experience luxury at its <span class="gold">finest?</span></h2>
+          <p class="sub center light-sub">Get in touch with us to make your reservation or learn more about our exclusive offerings.</p>
+          <div class="contact-grid">
+            <div class="contact-card" id="contact-card"></div>
+            <div>
+              <iframe class="map" title="Sola Amithirigala map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3959.914788146354!2d80.1807804!3d7.0193021999999985!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3ae3016373efe28b%3A0xd5d68aec40995a35!2sSola%20Amithirigala!5e0!3m2!1sen!2slk!4v1758365302315!5m2!1sen!2slk"></iframe>
+              <div class="book book-dark">
+                <h3>Make a Reservation</h3>
+                <form id="reserve-form">
+                  <label>Cabana
+                    <select name="cabana" id="reserve-cabana" required></select>
+                  </label>
+                  <label>Package
+                    <select name="package" id="reserve-package" required></select>
+                  </label>
+                  <div class="two-col">
+                    <div><label>Check-in Date <input type="date" name="checkin" required></label></div>
+                    <div><label>Check-out Date <input type="date" name="checkout" required></label></div>
+                  </div>
+                  <button class="btn btn-gold" type="submit" style="width:100%;margin-top:14px">Reserve on WhatsApp</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ CABANA DETAIL VIEW ============ -->
+    <div id="detail-view" class="hidden">
+      <div id="detail-content"></div>
+    </div>
+
+    <!-- ============ ADMIN LOGIN (hidden from customers) ============ -->
+    <div id="login-view" class="hidden">
+      <div class="wrap login-wrap">
+        <div class="login-card">
+          <img class="login-logo" src="/images/logo.png" alt="Sola Amithirigala Hotel &amp; Resort">
+          <h2 id="login-title">Admin Login</h2>
+          <p class="sub" id="login-sub">Enter your admin password to manage the website.</p>
+          <form id="login-form">
+            <label>Password <input type="password" id="login-password" autocomplete="current-password" required></label>
+            <label id="login-confirm-wrap" class="hidden">Confirm password <input type="password" id="login-confirm" autocomplete="new-password"></label>
+            <button class="btn btn-gold" type="submit" id="login-submit" style="width:100%;margin-top:14px">Log in</button>
+          </form>
+          <button class="backlink" id="login-back" type="button">← Back to Website</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ MANAGE VIEW (admin only, after login) ============ -->
+    <div id="manage-view" class="hidden">
+      <div class="wrap manage-wrap">
+        <div class="manage-head">
+          <div>
+            <div class="eyebrow">Admin</div>
+            <h2 style="margin:0">Manage the Website</h2>
+            <p class="sub">Changes save straight away and appear on the Website view. The card price range is worked out from the package prices automatically.</p>
+          </div>
+          <div class="manage-actions">
+            <button class="btn btn-ghost btn-small" id="manage-done" type="button">← Back to Website</button>
+            <button class="btn btn-black btn-small" id="manage-logout" type="button">Log out</button>
+          </div>
+        </div>
+        <div id="manage-content"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <img class="footer-logo" src="/images/logo-light.png" alt="Sola Amithirigala Hotel &amp; Resort">
+      <p>Sola Amithirigala · Halgahahena, Udakanugala, Amithirigala, Sri Lanka · <span id="foot-phone"></span></p>
+      <div class="socials">
+        <a href="https://wa.me/94741168476" target="_blank" rel="noopener" aria-label="WhatsApp">WhatsApp</a>
+        <a href="mailto:solaamithirigala@gmail.com" aria-label="Email">Email</a>
+        <a href="tel:+94741168476" aria-label="Call">Call</a>
+      </div>
+      <p class="footer-small">Luxury cabanas and private pool villas in Amithirigala, Sri Lanka.</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
