@@ -57,7 +57,9 @@ async function blobStore(name) {
 // adds O29 VILLA (Superior Room - 01) — the owner's fifth cabana, which
 // lived only in live Blobs data and was lost from the live site after a
 // re-deploy re-seeded from the old 4-cabana seed — so it can never be
-// wiped by a re-seed again. It only replaces each seeded cabana's asset
+// wiped by a re-seed again. Version 4 adds the other two O29 rooms the
+// owner sent the same evening: Superior Room - 02 (same prices as Room-01)
+// and Deluxe Room - 03 (lower prices, Rs 10,000–19,500). It only replaces each seeded cabana's asset
 // gallery with the original order, and inserts any seeded cabana that is
 // missing entirely; owner-uploaded photos are kept after the originals,
 // and prices, packages, settings edits, owner-added cabanas and the admin
