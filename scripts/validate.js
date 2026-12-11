@@ -24,16 +24,17 @@ const required = [
 required.forEach((f) => check(fs.existsSync(path.join(root, f)), `exists: ${f}`));
 
 const seed = JSON.parse(fs.readFileSync(path.join(root, 'netlify/functions/seed.json'), 'utf8'));
-check(Array.isArray(seed.cabanas) && seed.cabanas.length === 4, `seed has 4 cabanas (got ${seed.cabanas.length})`);
+check(Array.isArray(seed.cabanas) && seed.cabanas.length === 5, `seed has 5 cabanas (got ${seed.cabanas.length})`);
 const pkgCount = seed.cabanas.reduce((n, c) => n + (c.packages || []).length, 0);
-check(pkgCount === 22, `seed has 22 packages (got ${pkgCount})`);
+check(pkgCount === 27, `seed has 27 packages (got ${pkgCount})`);
 
-check(seed.seedVersion === 2, `seedVersion is 2 (full original galleries, got ${seed.seedVersion})`);
+check(seed.seedVersion === 3, `seedVersion is 3 (full original galleries + O29 Villa, got ${seed.seedVersion})`);
 const expectedGalleries = {
   'Triple Cabana': Array.from({ length: 9 }, (_, i) => `triple-${i + 1}.jpg`),
   'Cabana A': Array.from({ length: 10 }, (_, i) => `cabanaa-${i + 1}.jpg`),
   'DK 16 Private Pool': Array.from({ length: 5 }, (_, i) => `dk16-${i + 1}.jpg`),
   'ANJI 69 - Private Pool Cabana': Array.from({ length: 7 }, (_, i) => `anji-${i + 1}.jpg`),
+  'O29 VILLA (Superior Room - 01)': Array.from({ length: 7 }, (_, i) => `o29-${i + 1}.jpg`),
 };
 let galleryTotal = 0;
 seed.cabanas.forEach((c) => {
@@ -59,7 +60,7 @@ seed.cabanas.forEach((c) => {
     }
   });
 });
-check(galleryTotal === 31, `seed has 31 cabana photos (got ${galleryTotal})`);
+check(galleryTotal === 38, `seed has 38 cabana photos (got ${galleryTotal})`);
 ['hero.jpg', 'about.jpg'].forEach((f) => {
   const buf = fs.readFileSync(path.join(root, 'public/images', f));
   check(buf.length > 10000 && buf[0] === 0xff && buf[1] === 0xd8, `${f} is a real JPEG (${buf.length} bytes)`);
