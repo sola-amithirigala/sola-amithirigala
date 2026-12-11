@@ -22,6 +22,7 @@
 const crypto = require('crypto');
 const {
   loadSite, saveSite, loadAuth, saveAuth, savePhoto, deletePhoto, presentSite, recomputeRange, clone,
+  embeddedPhotoBytes, compressPhotoBuffer, compressUploadedPhotos,
 } = require('./store');
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB per upload
@@ -250,7 +251,7 @@ const PREVIEW_ACTIONS = new Set([
   'seedCabanaAPackages', 'createCabana', 'updateCabana', 'deleteCabana',
   'moveCabana', 'uploadCabanaPhoto', 'deleteCabanaPhoto',
   'moveCabanaPhoto', 'createPackage', 'updatePackage', 'deletePackage',
-  'movePackage', 'updateSettings', 'uploadSitePhoto',
+  'movePackage', 'updateSettings', 'uploadSitePhoto', 'compressUploadedPhotos',
 ]);
 
 function previewOk(data) {
@@ -387,7 +388,15 @@ async function handlePreviewAction(event, action, args) {
   const a = args && typeof args === 'object' ? args : {};
   try {
     if (action === 'getSiteData') {
-      return previewOk(presentPreviewSite(await loadSite()));
+      const site = await loadSite();
+      // Self-heal: if the embedded photos have grown past Netlify's
+      // 6 MB function-response limit, the site cannot load at all, so
+      // shrink them now (and save) before presenting the site.
+      if (embeddedPhotoBytes(site) > 4500000) {
+        const summary = await compressUploadedPhotos(site);
+        if (summary.photos) await saveSite(site);
+      }
+      return previewOk(presentPreviewSite(site));
     }
     if (action === 'getAdminAuthStatus') {
       const { auth, authenticated } = await currentAuth(event, { authToken: a.adminToken });
@@ -515,13 +524,19 @@ async function handlePreviewAction(event, action, args) {
         const cabana = findCabana(a.cabanaId);
         if (!cabana) return cabanaGone();
         const { buffer, mimeType } = await previewPhotoBuffer(a);
-        const key = photoKey(`cabana-${cabana.id}`, mimeType);
-        await savePhoto(key, buffer, mimeType);
+        // Shrink the upload first (max 1200px, JPEG quality 65) so a
+        // phone photo cannot push the whole site over Netlify's 6 MB
+        // response limit and stop every page loading.
+        const shrunk = await compressPhotoBuffer(buffer);
+        const finalBuffer = shrunk || buffer;
+        const finalMime = shrunk ? 'image/jpeg' : mimeType;
+        const key = photoKey(`cabana-${cabana.id}`, finalMime);
+        await savePhoto(key, finalBuffer, finalMime);
         // Embed the photo in the site data as well: the photo function
         // has no Blobs context on this site, so a Blobs-only photo
         // can never be served. The embedded data URL is what the
         // site actually shows, and it lives with the site data.
-        const dataUrl = `data:${mimeType};base64,${buffer.toString('base64')}`;
+        const dataUrl = `data:${finalMime};base64,${finalBuffer.toString('base64')}`;
         const image = {
           id: nextId(cabanas.flatMap((c) => c.images || [])),
           kind: 'upload',
@@ -628,11 +643,14 @@ async function handlePreviewAction(event, action, args) {
       case 'uploadSitePhoto': {
         const slot = a.slot === 'about' ? 'about' : 'hero';
         const { buffer, mimeType } = await previewPhotoBuffer(a);
-        const key = photoKey(`site-${slot}`, mimeType);
-        await savePhoto(key, buffer, mimeType);
+        const shrunk = await compressPhotoBuffer(buffer);
+        const finalBuffer = shrunk || buffer;
+        const finalMime = shrunk ? 'image/jpeg' : mimeType;
+        const key = photoKey(`site-${slot}`, finalMime);
+        await savePhoto(key, finalBuffer, finalMime);
         // Embedded data URL is the real photo (see uploadCabanaPhoto):
         // the photo function cannot serve Blobs photos on this site.
-        const url = `data:${mimeType};base64,${buffer.toString('base64')}`;
+        const url = `data:${finalMime};base64,${finalBuffer.toString('base64')}`;
         if (slot === 'hero') {
           site.settings.heroImageUrl = url;
           site.settings.heroImageRef = key;
@@ -642,6 +660,12 @@ async function handlePreviewAction(event, action, args) {
         }
         await saveSite(site);
         return previewOk({ ok: true });
+      }
+
+      case 'compressUploadedPhotos': {
+        const summary = await compressUploadedPhotos(site);
+        if (summary.photos) await saveSite(site);
+        return previewOk({ ok: true, ...summary });
       }
 
       default:
@@ -676,6 +700,10 @@ exports.handler = async (event) => {
 
     if (method === 'GET' && action === 'get') {
       const site = await loadSite();
+      if (embeddedPhotoBytes(site) > 4500000) {
+        const summary = await compressUploadedPhotos(site);
+        if (summary.photos) await saveSite(site);
+      }
       return json(200, { ok: true, site: presentSite(site) });
     }
     if (method === 'GET') return bad(`Unknown action "${action}".`);
@@ -840,12 +868,15 @@ exports.handler = async (event) => {
         const { buffer, contentType } = decodePhoto(body);
         const err = photoError(buffer, contentType);
         if (err) return bad(err);
+        const shrunk = await compressPhotoBuffer(buffer);
+        const finalBuffer = shrunk || buffer;
+        const finalType = shrunk ? 'image/jpeg' : contentType;
         const key = `cabana-${cabana.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${sanitizeFilename(body.filename)}`;
-        await savePhoto(key, buffer, contentType);
+        await savePhoto(key, finalBuffer, finalType);
         const allImgs = cabanas.flatMap((c) => c.images);
         // Embed the photo in the site data (see uploadCabanaPhoto):
         // the photo function cannot serve Blobs photos on this site.
-        const dataUrl = `data:${contentType};base64,${buffer.toString('base64')}`;
+        const dataUrl = `data:${finalType};base64,${finalBuffer.toString('base64')}`;
         cabana.images.push({ id: nextId(allImgs), kind: 'upload', ref: key, url: dataUrl, dataUrl });
         break;
       }
@@ -874,10 +905,13 @@ exports.handler = async (event) => {
         const { buffer, contentType } = decodePhoto(body);
         const err = photoError(buffer, contentType);
         if (err) return bad(err);
+        const shrunk = await compressPhotoBuffer(buffer);
+        const finalBuffer = shrunk || buffer;
+        const finalType = shrunk ? 'image/jpeg' : contentType;
         const key = `site-${which}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${sanitizeFilename(body.filename)}`;
-        await savePhoto(key, buffer, contentType);
+        await savePhoto(key, finalBuffer, finalType);
         // Embedded data URL is the real photo (see uploadCabanaPhoto).
-        const url = `data:${contentType};base64,${buffer.toString('base64')}`;
+        const url = `data:${finalType};base64,${finalBuffer.toString('base64')}`;
         if (which === 'hero') {
           site.settings.heroImageUrl = url;
           site.settings.heroImageRef = key;

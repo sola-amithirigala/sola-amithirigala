@@ -222,6 +222,91 @@ async function deletePhoto(key) {
   try { if (fs.existsSync(`${p}.meta.json`)) fs.unlinkSync(`${p}.meta.json`); } catch (e) { /* ignore */ }
 }
 
+// ---- Uploaded-photo size -------------------------------------------------
+// Uploaded photos are embedded in the site data as base64 data URLs, and
+// Netlify rejects function responses over 6 MB. A few phone photos at
+// 2048px / quality 0.85 are ~1 MB each, so the whole site can grow past
+// that limit and then no page can load its data at all. Shrink embedded
+// photos to at most 1200px at JPEG quality 65 (still sharp on a cabana
+// card and detail gallery) so the site stays well under the limit.
+
+function dataUrlBytes(s) {
+  if (typeof s !== 'string' || !s.startsWith('data:')) return 0;
+  const comma = s.indexOf(',');
+  return comma >= 0 ? s.length - comma - 1 : s.length;
+}
+
+function embeddedPhotoBytes(site) {
+  let total = 0;
+  (site.cabanas || []).forEach((c) => {
+    (c.images || []).forEach((img) => {
+      total += dataUrlBytes(img.dataUrl) + dataUrlBytes(img.url);
+    });
+  });
+  total += dataUrlBytes(site.settings && site.settings.heroImageUrl);
+  total += dataUrlBytes(site.settings && site.settings.aboutImageUrl);
+  return total;
+}
+
+async function compressPhotoBuffer(buffer) {
+  let Jimp;
+  try {
+    // eslint-disable-next-line global-require
+    Jimp = require('jimp');
+  } catch (e) {
+    return null;
+  }
+  try {
+    const img = await Jimp.read(buffer);
+    if (img.bitmap.width > 1200 || img.bitmap.height > 1200) {
+      img.resize(1200, Jimp.AUTO);
+    }
+    return await img.quality(65).getBufferAsync(Jimp.MIME_JPEG);
+  } catch (e) {
+    console.error('Photo compression failed, keeping the original:', e.message);
+    return null;
+  }
+}
+
+// Shrink every embedded uploaded photo in the site (cabana galleries and
+// hero/about) in place. Returns { photos, beforeBytes, afterBytes }.
+async function compressUploadedPhotos(site) {
+  let photos = 0;
+  let beforeBytes = 0;
+  let afterBytes = 0;
+  async function shrink(dataUrl) {
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) return dataUrl;
+    const comma = dataUrl.indexOf(',');
+    if (comma < 0) return dataUrl;
+    const original = Buffer.from(dataUrl.slice(comma + 1), 'base64');
+    beforeBytes += original.length;
+    const shrunk = await compressPhotoBuffer(original);
+    if (!shrunk) {
+      afterBytes += original.length;
+      return dataUrl;
+    }
+    photos += 1;
+    afterBytes += shrunk.length;
+    return `data:image/jpeg;base64,${shrunk.toString('base64')}`;
+  }
+  for (const cabana of site.cabanas || []) {
+    for (const img of cabana.images || []) {
+      if (img.dataUrl && img.dataUrl.startsWith('data:image')) {
+        img.dataUrl = await shrink(img.dataUrl);
+        img.url = img.dataUrl;
+      } else if (img.url && img.url.startsWith('data:image')) {
+        img.url = await shrink(img.url);
+        img.dataUrl = img.url;
+      }
+    }
+  }
+  if (site.settings) {
+    if (site.settings.heroImageUrl) site.settings.heroImageUrl = await shrink(site.settings.heroImageUrl);
+    if (site.settings.aboutImageUrl) site.settings.aboutImageUrl = await shrink(site.settings.aboutImageUrl);
+  }
+  return { photos, beforeBytes, afterBytes };
+}
+
 // ---- Presentation helpers ------------------------------------------------
 
 // Resolve a stored image record to a URL the browser can load.
@@ -271,5 +356,5 @@ function recomputeRange(cabana) {
 
 module.exports = {
   SEED, clone, migrateSite, loadSite, saveSite, loadAuth, saveAuth, savePhoto, getPhoto, deletePhoto,
-  presentSite, recomputeRange,
+  presentSite, recomputeRange, embeddedPhotoBytes, compressPhotoBuffer, compressUploadedPhotos,
 };
